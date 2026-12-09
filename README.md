@@ -1,212 +1,59 @@
-
 # Active Directory Policy Manager
 
-A Python-based security policy management tool designed to simplify the configuration and verification of Windows Active Directory security policies.
+This is a reconstructed, runnable version of the Policy Manager code documented
+in the Insider Threat Detection Lab report annexure.
 
-This project is developed as part of an **Insider Threat Detection Lab**, focusing on strengthening domain security through password policies, account lockout mechanisms, Windows security auditing, and policy verification.
+## Files
 
-## Project Overview
+- `policy_manager.py` — interactive menu/controller
+- `config.py` — domain name and policy values
+- `password_policy.py` — applies password settings through Active Directory
+- `lockout_policy.py` — applies account-lockout settings
+- `audit_policy.py` — enables selected Windows audit subcategories
+- `verify_policy.py` — queries the live domain policy
+- `powershell_runner.py` — shared PowerShell execution helper
 
-Managing security policies manually in an Active Directory environment can be time-consuming and inconsistent.
+## Before running
 
-The Active Directory Policy Manager provides a centralized, menu-driven interface using Python and PowerShell to configure and verify essential Windows domain security policies.
+1. Use a Windows Server/domain-controller environment with the ActiveDirectory
+   PowerShell module installed.
+2. Open an elevated PowerShell or Command Prompt as an account permitted to
+   modify domain password policy and audit settings.
+3. Edit `config.py`. The domain `curls.local` is copied from the old project
+   annexure and is only a recorded example; replace it if your actual AD domain
+   differs.
+4. Back up/document current domain settings before applying changes.
+5. Test in your isolated lab. Applying domain policy changes affects domain
+   accounts, not just the machine running the script.
 
-The main objective is to improve security administration, enforce consistent security configurations, and support security monitoring in an organizational environment.
-
-## Key Features
-
-### 1. Password Policy Management
-Configures domain password security requirements.
-
-- Minimum password length
-- Password complexity
-- Password history
-- Maximum password age
-- Minimum password age
-
-### 2. Account Lockout Policy
-Helps protect domain accounts against password-guessing attempts.
-
-- Failed login attempt threshold
-- Account lockout duration
-- Lockout observation window
-
-### 3. Windows Security Auditing
-Enables security auditing for selected Windows activities.
-
-- Logon events
-- Account lockout events
-- User account management
-- Security group management
-- Process creation
-
-These settings help generate security events for monitoring and investigation.
-
-### 4. Policy Verification
-Allows administrators to inspect the current Active Directory password and lockout configurations.
-
-It helps compare the configured security policies against the intended settings.
-
-### 5. Wazuh Monitoring Support
-The project is designed to work alongside Wazuh.
-
-Windows security events can be collected by the Wazuh Agent and forwarded to the Wazuh Manager for centralized monitoring and analysis.
-
-## Project Architecture
-
-```text
-       Administrator
-             |
-             v
-      Policy Manager
-          (Python)
-             |
-      +------+------+
-      |      |      |
-      v      v      v
-   Password Lockout Audit
-    Policy  Policy  Policy
-      |      |      |
-      +------+------+
-             |
-             v
-      Active Directory
-             |
-             v
-     Windows Security Logs
-             |
-             v
-        Wazuh Agent
-             |
-             v
-       Wazuh Manager
-             |
-             v
-       Wazuh Dashboard
-```
-
-## Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Python | Main application and automation |
-| PowerShell | Active Directory administration |
-| Windows Server | Domain environment |
-| Active Directory | Identity and policy management |
-| Windows Audit Policy | Security event generation |
-| Wazuh | Centralized security monitoring |
-
-## Repository Structure
-
-```text
-PolicyManager/
-│
-├── policy_manager.py
-├── config.py
-├── password_policy.py
-├── lockout_policy.py
-├── audit_policy.py
-├── verify_policy.py
-├── powershell_runner.py
-├── requirements.txt
-└── README.md
-```
-
-## Sample Configuration
-
-The following values are examples from the project configuration.
-
-| Security Setting | Configured Value |
-|---|---|
-| Minimum Password Length | 14 Characters |
-| Password History | 24 Passwords |
-| Password Complexity | Enabled |
-| Maximum Password Age | 90 Days |
-| Minimum Password Age | 1 Day |
-| Lockout Threshold | 5 Attempts |
-| Lockout Duration | 15 Minutes |
-
-Modify these values according to your environment before applying policies.
-
-## Installation and Usage
-
-### Prerequisites
-
-- Windows Server with Active Directory Domain Services.
-- Python 3.9 or later.
-- PowerShell.
-- Active Directory PowerShell module.
-- Appropriate administrative permissions.
-
-### Clone the Repository
-
-```bash
-git clone https://github.com/YOUR-USERNAME/PolicyManager.git
-```
-
-```bash
-cd PolicyManager
-```
-
-### Configure the Domain
-
-Open `config.py` and update the domain:
-
-```python
-DOMAIN = "your-domain.local"
-```
-
-Review the password and lockout settings before execution.
-
-### Run the Application
-
-Open an elevated Command Prompt or PowerShell window:
+## Run
 
 ```powershell
+py -m pip install -r requirements.txt
 py policy_manager.py
 ```
 
-### Available Operations
+Choose `4` first to inspect the current policy. Only choose options 1, 2, or 3
+when you intend to change the lab configuration.
 
-```text
-================================
-       AD POLICY MANAGER
-================================
+## Verify manually
 
-1. Apply Password Policy
-2. Apply Account Lockout Policy
-3. Enable Security Auditing
-4. Verify Domain Policies
-5. Apply All Policies
-6. Exit
+```powershell
+Get-ADDefaultDomainPasswordPolicy -Identity "YOUR-DOMAIN"
+auditpol /get /category:*
 ```
 
-## Project Objectives
+## Important implementation notes
 
-- Automate essential Active Directory security configurations.
-- Strengthen password and account security.
-- Improve Windows security auditing.
-- Simplify security policy administration.
-- Support centralized security monitoring through Wazuh.
-- Establish a foundation for insider-threat monitoring.
-
-## Future Enhancements
-
-- Role-Based Access Control (RBAC) management.
-- Automated file and folder permission auditing.
-- Advanced policy compliance reporting.
-- Integration with additional Wazuh detection rules.
-- UEBA-based user activity analysis.
-- Automated risk assessment and anomaly detection.
-
-## Security Disclaimer
-
-This project is intended for educational purposes and authorized administration in controlled Windows domain environments.
-
-Always verify configurations and test policy changes in an isolated lab before deploying them in production.
-
-## Author
-
-**Prabu R.**
-
-Cybersecurity | Active Directory Security | Windows Auditing | Wazuh
+- The password and lockout modules use Active Directory cmdlets. They will not
+  work on a normal Windows PC without the AD module and suitable domain rights.
+- Audit settings are local Windows audit policy settings on the machine where
+  `audit_policy.py` runs. Run it on the intended endpoint/domain controller.
+- Enabling the global File System audit subcategory alone does not guarantee
+  file-access Event 4663. Configure and verify the required SACLs on the target
+  files/folders separately.
+- The original annexure also discussed RBAC and inactive-account modules, but
+  did not include their complete source code. They are intentionally not
+  fabricated in this package.
+- This package is not a Wazuh integration connector. Wazuh Agent collection
+  and event visibility must be configured and tested separately.
